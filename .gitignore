@@ -1,3 +1,6 @@
 dist/
 node_modules/
 .DS_Store
+
+pasion-verde/editorial-output/
+pasion-verde/netlify/editorial-fallback.json

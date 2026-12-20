@@ -1,6 +1,7 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  ignore = "node ./scripts/ignore-editorial-build.mjs"
 [build.environment]
   NODE_VERSION = "22"
 [[headers]]
@@ -15,3 +16,24 @@
 
 [functions]
   directory = "netlify/functions"
+
+# El contenido editorial cambia sin desplegar de nuevo la aplicación.
+[[redirects]]
+  from = "/"
+  to = "/.netlify/functions/editorial?path=index.html"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/noticias"
+  to = "/noticias/"
+  status = 301
+[[redirects]]
+  from = "/noticias/*"
+  to = "/.netlify/functions/editorial?path=noticias/:splat"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/uploads/*"
+  to = "/.netlify/functions/editorial-media?file=:splat"
+  status = 200
+  force = true
