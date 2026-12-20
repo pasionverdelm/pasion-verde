@@ -21,7 +21,11 @@ function htmlResponse(body, status = 200, cached = true) {
 }
 export default async function editorial(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-  const path = editorialPath(new URL(request.url).searchParams.get('path') || 'index.html');
+  const url = new URL(request.url);
+  const route = url.pathname.startsWith('/.netlify/functions/editorial')
+    ? (url.searchParams.get('path') || 'index.html')
+    : url.pathname;
+  const path = editorialPath(route);
   if (!path) return htmlResponse(fallback['404.html'], 404, false);
   try {
     const url = new URL(path, ORIGIN);

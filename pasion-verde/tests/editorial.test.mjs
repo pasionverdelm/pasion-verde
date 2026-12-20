@@ -116,3 +116,27 @@ test('El publicador crea una rama editorial aislada y retira páginas eliminadas
     assert.equal(git('-C', repo, 'status', '--porcelain', '--untracked-files=no'), '');
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
+
+
+test('Las rutas públicas de Netlify se resuelven sin depender de parámetros de reescritura', async () => {
+  const fetched = [];
+  globalThis.fetch = async url => { fetched.push(String(url)); return new Response(livePage); };
+  for (const route of ['/noticias/', '/noticias/nueva-noticia/', '/']) {
+    const result = await editorial(new Request('https://pasion-verde.netlify.app' + route));
+    assert.equal(result.status, 200);
+  }
+  assert(fetched[0].includes('/editorial-published/noticias/index.html'));
+  assert(fetched[1].includes('/editorial-published/noticias/nueva-noticia/index.html'));
+  assert(fetched[2].includes('/editorial-published/index.html'));
+  globalThis.fetch = originalFetch;
+});
+
+test('La ruta pública de una foto funciona sin el parámetro file de la reescritura', async () => {
+  globalThis.fetch = async url => {
+    assert(String(url).includes('/public/uploads/foto-nueva.webp'));
+    return new Response(new Uint8Array([1]), { headers: { 'Content-Type': 'image/webp' } });
+  };
+  const result = await media(new Request('https://pasion-verde.netlify.app/uploads/foto-nueva.webp'));
+  assert.equal(result.status, 200);
+  globalThis.fetch = originalFetch;
+});
