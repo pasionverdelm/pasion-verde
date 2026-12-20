@@ -29,6 +29,9 @@ jobs:
           URL: https://pasion-verde.netlify.app
           CMS_REPO: pasionverdelm/pasion-verde
         run: npm run build
+      - name: Comprobar publicación editorial
+        working-directory: pasion-verde
+        run: node --test tests/editorial.test.mjs
       - name: Publicar contenido editorial
         working-directory: pasion-verde
         run: node scripts/publish-editorial.mjs

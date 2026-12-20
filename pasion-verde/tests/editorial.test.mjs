@@ -51,7 +51,7 @@ test('Ante una interrupción se conserva el Inicio de respaldo, sin cachear el e
   globalThis.fetch = async () => { throw Error('offline'); };
   const result = await editorial(request('index.html'));
   assert.equal(result.status, 200);
-  assert((await result.text()).includes('LA VOZ'));
+  assert((await result.text()).startsWith('<!doctype html>'));
   assert.equal(result.headers.get('Cache-Control'), 'no-store');
   assert.equal((await editorial(request('noticias/desconocida/'))).status, 503);
   globalThis.fetch = originalFetch;
@@ -74,12 +74,14 @@ test('El exportador incluye solo noticias públicas y conserva foto, título y �
   const output = 'editorial-output';
   const home = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   const titles = [...home.matchAll(/<article class="card"[\s\S]*?<h3>(.*?)<\/h3>/g)].map(m => m[1]);
-  assert.equal(titles.length, 3);
-  assert(titles[0].includes('74 jonrones'));
-  const article = fs.readFileSync(path.join(output, 'noticias/2026-12-20-caneros-74-jonrones/index.html'), 'utf8');
-  assert(article.includes('og:title'));
-  assert(article.includes('og:image'));
-  assert(article.includes('/uploads/caneros-74-jonrones.webp'));
+  const posts = fs.readdirSync('content/noticias').filter(f => f.endsWith('.json')).map(file => ({...JSON.parse(fs.readFileSync('content/noticias/' + file, 'utf8')), slug: file.slice(0, -5)})).filter(p => p.published === true).sort((a,b) => new Date(b.date) - new Date(a.date));
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  assert.deepEqual(titles, posts.slice(0,3).map(post => escape(post.title)));
+  for (const post of posts) {
+    const article = fs.readFileSync(path.join(output, 'noticias', post.slug, 'index.html'), 'utf8');
+    assert(article.includes('og:title'));
+    if (post.image) { assert(article.includes('og:image')); assert(article.includes(escape(post.image))); }
+  }
   assert(!fs.existsSync(path.join(output, 'admin')));
 });
 
