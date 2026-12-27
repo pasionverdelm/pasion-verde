@@ -22,10 +22,13 @@ collections:
     fields:
       - {label: Título, name: title, widget: string}
       - {label: Fecha, name: date, widget: datetime}
-      - {label: Categoría, name: category, widget: select, options: [Cañeros, Resultados, Jugadores, Opinión, Comunidad]}
+      - {label: Categoría, name: category, widget: select, options: [Cañeros, Resultados, Jugadores, Opinión, Comunidad, LMP]}
       - {label: Resumen, name: description, widget: text, hint: "Una o dos frases para la portada y al compartir la nota."}
       - {label: Foto de portada, name: image, widget: image, required: false}
       - {label: Descripción de la foto, name: image_alt, widget: string, required: false}
+      - {label: Imagen de documento, name: document_image, widget: image, required: false}
+      - {label: Descripción del documento, name: document_alt, widget: string, required: false}
+      - {label: Pie del documento, name: document_caption, widget: string, required: false}
       - {label: Autor, name: author, widget: string, default: Pasión Verde}
       - {label: Visible en la web, name: published, widget: boolean, default: false, hint: "Desactívalo para guardar un borrador. Actívalo y guarda para publicar."}
       - {label: Texto de la nota, name: body, widget: text, hint: "Separa los párrafos con una línea en blanco. Puedes pegar tu texto directamente."}
