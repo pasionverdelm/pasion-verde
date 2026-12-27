@@ -82,6 +82,9 @@ test('El exportador incluye solo noticias públicas y conserva foto, título y �
     assert(article.includes('og:title'));
     if (post.image) { assert(article.includes('og:image')); assert(article.includes(escape(post.image))); }
   }
+  const manifest = JSON.parse(fs.readFileSync(path.join(output, 'publication.json'), 'utf8'));
+  assert.equal(manifest.indexes['index.html'], home);
+  assert.equal(manifest.indexes['noticias/index.html'], fs.readFileSync(path.join(output, 'noticias/index.html'), 'utf8'));
   assert(!fs.existsSync(path.join(output, 'admin')));
 });
 
@@ -120,14 +123,26 @@ test('El publicador crea una rama editorial aislada y retira páginas eliminadas
 
 test('Las rutas públicas de Netlify se resuelven sin depender de parámetros de reescritura', async () => {
   const fetched = [];
-  globalThis.fetch = async url => { fetched.push(String(url)); return new Response(livePage); };
-  for (const route of ['/noticias/', '/noticias/nueva-noticia/', '/']) {
+  const home = '<!doctype html><p>Inicio actualizado</p>';
+  const news = '<!doctype html><p>Noticias actualizadas</p>';
+  globalThis.fetch = async url => {
+    fetched.push(String(url));
+    return url.pathname.endsWith('/publication.json')
+      ? Response.json({ indexes: { 'index.html': home, 'noticias/index.html': news } })
+      : new Response(livePage);
+  };
+  for (const [route, expected] of [['/noticias/', news], ['/noticias/nueva-noticia/', livePage], ['/', home]]) {
     const result = await editorial(new Request('https://pasion-verde.netlify.app' + route));
     assert.equal(result.status, 200);
+    assert.equal(await result.text(), expected);
+    if (route === '/' || route === '/noticias/') {
+      assert.equal(result.headers.get('Cache-Control'), 'no-store');
+      assert.equal(result.headers.get('Netlify-CDN-Cache-Control'), 'no-store');
+    }
   }
-  assert(fetched[0].includes('/editorial-published/noticias/index.html'));
+  assert(fetched[0].includes('/editorial-published/publication.json'));
   assert(fetched[1].includes('/editorial-published/noticias/nueva-noticia/index.html'));
-  assert(fetched[2].includes('/editorial-published/index.html'));
+  assert(fetched[2].includes('/editorial-published/publication.json'));
   globalThis.fetch = originalFetch;
 });
 
