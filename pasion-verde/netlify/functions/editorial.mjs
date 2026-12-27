@@ -27,7 +27,27 @@ export default async function editorial(request) {
     : url.pathname;
   const path = editorialPath(route);
   if (!path) return htmlResponse(fallback['404.html'], 404, false);
+  const isIndex = path === 'index.html' || path === 'noticias/index.html';
   try {
+    // A single upstream snapshot keeps the homepage and complete news list
+    // on the same editorial revision, instead of caching each HTML separately.
+    if (isIndex) {
+      const snapshotUrl = new URL('publication.json', ORIGIN);
+      snapshotUrl.searchParams.set('v', String(Math.floor(Date.now() / 30000)));
+      const snapshot = await fetch(snapshotUrl, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (snapshot.ok) {
+        const data = await snapshot.json();
+        const indexes = data.indexes;
+        if (indexes && ['index.html', 'noticias/index.html'].every(key =>
+          typeof indexes[key] === 'string' && indexes[key].startsWith('<!doctype html>'))) {
+          for (const key of ['index.html', 'noticias/index.html']) lastGood.set(key, indexes[key]);
+          return htmlResponse(request.method === 'HEAD' ? null : indexes[path], 200, false);
+        }
+        // Compatibility with publications created before the index bundle.
+      } else if (snapshot.status !== 404) {
+        throw Error('Instantánea editorial no disponible.');
+      }
+    }
     const url = new URL(path, ORIGIN);
     url.searchParams.set('v', String(Math.floor(Date.now() / 60000)));
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -45,7 +65,7 @@ export default async function editorial(request) {
     if (!html.startsWith('<!doctype html>')) throw Error('Formato editorial no válido.');
     if (lastGood.size >= 100) lastGood.delete(lastGood.keys().next().value);
     lastGood.set(path, html);
-    return htmlResponse(request.method === 'HEAD' ? null : html);
+    return htmlResponse(request.method === 'HEAD' ? null : html, 200, !isIndex);
   } catch {
     const html = lastGood.get(path) || fallback[path];
     if (html) return htmlResponse(request.method === 'HEAD' ? null : html, 200, false);

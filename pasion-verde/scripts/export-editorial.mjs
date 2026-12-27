@@ -26,6 +26,8 @@ walk('noticias');
 fs.writeFileSync(path.join(output, 'publication.json'), JSON.stringify({
   generatedAt: new Date().toISOString(),
   pages: Object.keys(fallback),
+  // Both news indexes belong to one atomic editorial snapshot.
+  indexes: { 'index.html': fallback['index.html'], 'noticias/index.html': fallback['noticias/index.html'] },
 }));
 fs.writeFileSync('netlify/editorial-fallback.json', JSON.stringify(fallback));
 console.log(`Contenido editorial preparado: ${Object.keys(fallback).length} páginas.`);
